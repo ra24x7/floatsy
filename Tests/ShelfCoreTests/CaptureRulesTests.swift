@@ -49,12 +49,17 @@ import Testing
         #expect(rules.typedText(initial: "", final: "482913", field: field(label)) == nil)
     }
 
+    @Test(arguments: ["smart search field", "Address and search bar", "Search products"])
+    func ignoresSearchAndAddressLabels(_ label: String) {
+        #expect(rules.typedText(initial: "", final: "cheap flights", field: field(label)) == nil)
+    }
+
     @Test func ignoresTerminalsInsideEditors() {
         let terminal = field("Terminal 1, zsh Use ⌥F1 for terminal accessibility help")
         #expect(rules.typedText(initial: "", final: "export KEY=abc", field: terminal) == nil)
     }
 
-    @Test(arguments: ["PIN code", "Shotput", "", "Departure terminal"])
+    @Test(arguments: ["PIN code", "Shotput", "", "Departure terminal", "Address", "Research topic"])
     func savesFieldsWithHarmlessLabels(_ label: String) {
         #expect(rules.typedText(initial: "", final: "411001", field: field(label)) == "411001")
     }

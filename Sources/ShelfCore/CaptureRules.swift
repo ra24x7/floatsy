@@ -27,6 +27,7 @@ public struct CaptureRules: Sendable {
     private static let sensitiveLabels = [
         "otp", "one time code", "verification code", "security code", "cvv", "cvc", "password", "passcode",
     ]
+    private static let searchLabel = "search"
 
     private let blockedApps: Set<String>
 
@@ -36,7 +37,7 @@ public struct CaptureRules: Sendable {
 
     public func typedText(initial: String, final: String, field: FieldContext) -> String? {
         guard !field.isSecure, !field.isMultiline, !field.isSearchOrAddress,
-              !isBlocked(field.appID), !Self.isSensitive(label: field.label) else { return nil }
+              !isBlocked(field.appID), !Self.isExcluded(label: field.label) else { return nil }
         let text = Self.trimmed(final)
         guard text != Self.trimmed(initial), Self.typedLength.contains(text.count),
               !text.contains(where: \.isNewline), !Self.isCardNumber(text) else { return nil }
@@ -58,11 +59,11 @@ public struct CaptureRules: Sendable {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private static func isSensitive(label: String) -> Bool {
+    private static func isExcluded(label: String) -> Bool {
         let words = label.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
         // VS Code's built-in terminal looks like a text field labelled "Terminal 1, zsh …".
         if words.hasPrefix("terminal "), words.split(separator: " ")[1].allSatisfy(\.isNumber) { return true }
-        return sensitiveLabels.contains { " \(words) ".contains(" \($0) ") }
+        return (sensitiveLabels + [searchLabel]).contains { " \(words) ".contains(" \($0) ") }
     }
 
     private static func isCardNumber(_ text: String) -> Bool {
