@@ -64,7 +64,8 @@ final class DropView: NSView {
 
     private func receive(_ receiver: NSFilePromiseReceiver, in folder: URL) {
         let model = model
-        receiver.receivePromisedFiles(atDestination: folder, options: [:], operationQueue: promiseQueue) { url, error in
+        receiver.receivePromisedFiles(atDestination: folder, options: [:], operationQueue: promiseQueue) {
+            @Sendable url, error in
             let failure = error?.localizedDescription
             Task { @MainActor in
                 if let failure {

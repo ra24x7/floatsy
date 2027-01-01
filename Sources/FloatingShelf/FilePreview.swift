@@ -8,7 +8,7 @@ enum FilePreview {
             scale: NSScreen.main?.backingScaleFactor ?? 1, representationTypes: .thumbnail
         )
         let image: CGImage? = await withCheckedContinuation { continuation in
-            QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { representation, _ in
+            QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { @Sendable representation, _ in
                 continuation.resume(returning: representation?.cgImage)
             }
         }
