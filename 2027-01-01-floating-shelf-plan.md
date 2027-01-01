@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- All paths are relative to `/Users/fireball/Desktop/References/floating-shelf/`. Touch nothing outside it except the app's own data folder.
+- All paths are relative to the project folder. Touch nothing outside it except the app's own data folder.
 - Target `.macOS(.v15)`: the installed SDK is 15.5, although the Mac runs macOS 26. Command line tools only.
 - Data lives in `~/Library/Application Support/FloatingShelf/`: folders `0700`, `list.json` `0600`.
 - No network calls. Never log or print captured text.

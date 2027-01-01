@@ -1,20 +1,27 @@
+<img src="docs/icon.png" width="96" alt="Floatsy icon">
+
 # Floatsy
 
-A small window that floats above your other Mac apps and collects text and files you want to reuse.
+A small Mac window that floats above your other apps and collects text and files you want to reuse.
 
 - **Text:** anything you copy, and single-line entries you type into forms. Click an entry to copy it, or drag it into a field.
 - **Files:** drag files or images in, or click the Files tab and press ⌘V. Drag them out to any app; the shelf keeps its copy.
 
 Everything stays on this Mac. The app makes no network connections.
 
-## Build
+## Install
 
-Needs macOS 15 or later, the Xcode command line tools, and an Apple Development signing certificate.
+There is no ready-made download yet, so you build it yourself. It needs macOS 15 or later and the Xcode command line tools with Swift 6.1 or later (`xcode-select --install`).
 
 ```bash
+git clone https://github.com/ra24x7/floatsy.git
+cd floatsy
 scripts/build-app.sh
-open "build/Floatsy.app"
+cp -R build/Floatsy.app /Applications/
+open /Applications/Floatsy.app
 ```
+
+An Apple Development certificate is optional. Without one, macOS asks for the Accessibility permission again each time you rebuild.
 
 `scripts/build-app.sh debug` builds faster while developing. To change the logo, edit `scripts/make-icons.swift` and run `swift scripts/make-icons.swift`.
 
@@ -39,3 +46,7 @@ swift build --build-tests && swift test --skip-build
 ## Uninstall
 
 Turn off "Open at login" in Settings, quit the app and delete it. Its text and files are in `~/Library/Application Support/FloatingShelf/`; delete that folder too if you no longer need them.
+
+## Licence
+
+[MIT](LICENSE). Anyone can use, change and share it.

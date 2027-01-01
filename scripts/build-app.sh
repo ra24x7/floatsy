@@ -4,8 +4,8 @@ cd "$(dirname "$0")/.."
 
 identity=$(security find-identity -v -p codesigning | awk '/Apple Development/ && !found { print $2; found = 1 }')
 if [[ -z "$identity" ]]; then
-  echo "No Apple Development signing certificate found." >&2
-  exit 1
+  echo "No Apple Development certificate found, so macOS will ask for the Accessibility permission again after each build."
+  identity="-"
 fi
 
 configuration="${1:-release}"
