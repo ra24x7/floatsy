@@ -3,7 +3,7 @@
 import AppKit
 
 let canvas: CGFloat = 1024
-let ink = NSColor(srgbRed: 0.09, green: 0.125, blue: 0.17, alpha: 1)
+let iconMargin: CGFloat = 100
 let yellowTop = NSColor(srgbRed: 1, green: 0.847, blue: 0.29, alpha: 1)
 let yellowBottom = NSColor(srgbRed: 1, green: 0.776, blue: 0.1, alpha: 1)
 
@@ -29,14 +29,14 @@ func iconPNG(pixels: Int) -> Data {
     )!
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: image)
     let scale = NSAffineTransform()
-    scale.scale(by: CGFloat(pixels) / canvas)
+    scale.scale(by: CGFloat(pixels) / (canvas - 2 * iconMargin))
+    scale.translateX(by: -iconMargin, yBy: -iconMargin)
     scale.concat()
-    let background = NSBezierPath(
-        roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824), xRadius: 186, yRadius: 186
-    )
+    // Fills the whole square: macOS 26 rounds the corners, and would tint the f if they were already round.
+    let background = NSRect(x: 0, y: 0, width: canvas, height: canvas)
     NSGradient(starting: yellowTop, ending: yellowBottom)!.draw(in: background, angle: -90)
     let isSmall = pixels <= 32
-    drawMark(color: ink, lineWidth: isSmall ? 100 : 82)
+    drawMark(color: .black, lineWidth: isSmall ? 100 : 82)
     return image.representation(using: .png, properties: [:])!
 }
 
