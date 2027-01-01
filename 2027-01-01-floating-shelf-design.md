@@ -43,6 +43,7 @@ Filling in forms means typing the same name, dates and numbers again and again. 
 - ⏸ pauses all automatic saving. 📌 switches floating above other apps on or off. ✕ hides the window; the app keeps running.
 - A menu bar icon offers Show/Hide, Pause, Settings and Quit. There is no Dock icon. **(my call)**
 - Control+Option+H shows or hides the window, and can be changed in Settings.
+- The arrow in the header, a double-click on the header, or dragging the bottom edge up collapses the window to its header. The arrow or a tab opens it again.
 - The window can be moved and resized, remembers its position, and appears on every desktop and over full-screen apps. **(my call)**
 - Settings holds the shortcut, blocked apps, and open at login (off by default). **(my call)**
 

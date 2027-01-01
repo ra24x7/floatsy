@@ -69,12 +69,15 @@ import SwiftUI
             setFloating: { [weak self] in
                 Preferences.isFloating = $0
                 self?.panel.setFloating($0)
-            }
+            },
+            setCollapsed: { [weak self] in self?.panel.setCollapsed($0) }
         )
         let content = DropView(model: model, content: ShelfHostingView(rootView: ShelfView(model: model, actions: actions)))
-        return ShelfPanel(content: content, isFloating: Preferences.isFloating) { [weak content] in
-            content?.paste(from: $0) ?? false
-        }
+        return ShelfPanel(
+            content: content, isFloating: Preferences.isFloating,
+            onCollapse: { [model] in if model.isCollapsed != $0 { model.isCollapsed = $0 } },
+            onPaste: { [weak content] in content?.paste(from: $0) ?? false }
+        )
     }
 
     private func makeSettings() -> NSWindow {

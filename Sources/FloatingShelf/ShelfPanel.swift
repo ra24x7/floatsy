@@ -1,17 +1,22 @@
 import AppKit
 import SwiftUI
 
-final class ShelfPanel: NSPanel {
+final class ShelfPanel: NSPanel, NSWindowDelegate {
+    static let headerHeight: CGFloat = 42
     private static let defaultSize = NSSize(width: 300, height: 400)
-    private static let minimumSize = NSSize(width: 250, height: 200)
+    private static let minimumSize = NSSize(width: 240, height: headerHeight)
+    private static let collapseBelow: CGFloat = 130
     private static let screenMargin: CGFloat = 24
 
     private let onPaste: (NSPasteboard) -> Bool
+    private let onCollapse: (Bool) -> Void
 
     override var canBecomeKey: Bool { true }
 
-    init(content: NSView, isFloating: Bool, onPaste: @escaping (NSPasteboard) -> Bool) {
+    init(content: NSView, isFloating: Bool, onCollapse: @escaping (Bool) -> Void,
+         onPaste: @escaping (NSPasteboard) -> Bool) {
         self.onPaste = onPaste
+        self.onCollapse = onCollapse
         super.init(
             contentRect: NSRect(origin: .zero, size: Self.defaultSize),
             styleMask: [.titled, .resizable, .nonactivatingPanel, .fullSizeContentView], backing: .buffered, defer: false
@@ -31,11 +36,33 @@ final class ShelfPanel: NSPanel {
         }
         setFloating(isFloating)
         restorePosition()
+        delegate = self
+        reportHeight()
     }
 
     func setFloating(_ isFloating: Bool) {
         level = isFloating ? .floating : .normal
     }
+
+    func setCollapsed(_ isCollapsed: Bool) {
+        let expanded = Preferences.expandedHeight.map { CGFloat($0) } ?? Self.defaultSize.height
+        let height = isCollapsed ? Self.headerHeight : expanded
+        let resized = NSRect(x: frame.minX, y: frame.maxY - height, width: frame.width, height: height)
+        let visible = isCollapsed ? resized : constrainFrameRect(resized, to: screen)
+        setFrame(visible, display: true, animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+    }
+
+    func windowDidResize(_ notification: Notification) { reportHeight() }
+
+    func windowDidEndLiveResize(_ notification: Notification) {
+        if frame.height < Self.collapseBelow {
+            setCollapsed(true)
+        } else {
+            Preferences.expandedHeight = frame.height
+        }
+    }
+
+    private func reportHeight() { onCollapse(frame.height <= Self.headerHeight) }
 
     func returnKeyboard() {
         guard isKeyWindow else { return }

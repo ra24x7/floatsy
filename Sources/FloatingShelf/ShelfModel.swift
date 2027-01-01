@@ -16,6 +16,7 @@ enum ShelfTab: String, CaseIterable {
     var tab = ShelfTab.text
     var canReadFields = false
     var isDropTarget = false
+    var isCollapsed = false
     var blockedApps: Set<String> {
         didSet { Preferences.blockedApps = blockedApps }
     }

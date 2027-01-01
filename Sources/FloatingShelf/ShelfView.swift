@@ -7,6 +7,7 @@ struct ShelfActions {
     let takeKeyboard: () -> Void
     let hide: () -> Void
     let setFloating: (Bool) -> Void
+    let setCollapsed: (Bool) -> Void
 }
 
 struct ShelfView: View {
@@ -16,12 +17,7 @@ struct ShelfView: View {
     var body: some View {
         VStack(spacing: 0) {
             ShelfHeader(model: model, actions: actions)
-            if model.isPaused { pausedNotice }
-            if let message = model.message { banner(message) }
-            switch model.tab {
-            case .text: TextTab(model: model, actions: actions)
-            case .files: FilesTab(model: model, actions: actions)
-            }
+            if !model.isCollapsed { content }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color(nsColor: .windowBackgroundColor))
@@ -31,6 +27,15 @@ struct ShelfView: View {
             }
         }
         .ignoresSafeArea()
+    }
+
+    @ViewBuilder private var content: some View {
+        if model.isPaused { pausedNotice }
+        if let message = model.message { banner(message) }
+        switch model.tab {
+        case .text: TextTab(model: model, actions: actions)
+        case .files: FilesTab(model: model, actions: actions)
+        }
     }
 
     private var pausedNotice: some View {
@@ -65,8 +70,13 @@ struct ShelfHeader: View {
     var body: some View {
         HStack(spacing: 14) {
             ForEach(ShelfTab.allCases, id: \.self, content: tabButton)
-            WindowDragArea()
-            HStack(spacing: 8) {
+            WindowDragArea { actions.setCollapsed(!model.isCollapsed) }
+            HStack(spacing: 4) {
+                IconButton(
+                    model.isCollapsed ? "Expand" : "Collapse",
+                    symbol: model.isCollapsed ? "chevron.down" : "chevron.up",
+                    tint: model.isCollapsed && model.message != nil ? .orange : .secondary
+                ) { actions.setCollapsed(!model.isCollapsed) }
                 IconButton(
                     model.isPaused ? "Resume saving" : "Pause saving",
                     symbol: model.isPaused ? "play.fill" : "pause.fill",
@@ -84,14 +94,18 @@ struct ShelfHeader: View {
         }
         .padding(.leading, 14)
         .padding(.trailing, 10)
-        .frame(height: 42)
+        .frame(height: ShelfPanel.headerHeight)
     }
 
     private func tabButton(_ tab: ShelfTab) -> some View {
         let isSelected = model.tab == tab
-        return Button(tab.rawValue) { model.tab = tab }
+        return Button(tab.rawValue) {
+            model.tab = tab
+            if model.isCollapsed { actions.setCollapsed(false) }
+        }
             .buttonStyle(.plain)
             .fontWeight(.semibold)
+            .fixedSize()
             .foregroundStyle(isSelected ? .primary : .secondary)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -99,12 +113,18 @@ struct ShelfHeader: View {
 
 struct WindowDragArea: NSViewRepresentable {
     final class DragView: NSView {
+        var onDoubleClick: () -> Void = {}
+
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-        override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
+        override func mouseDown(with event: NSEvent) {
+            if event.clickCount == 2 { onDoubleClick() } else { window?.performDrag(with: event) }
+        }
     }
 
+    let onDoubleClick: () -> Void
+
     func makeNSView(context: Context) -> DragView { DragView() }
-    func updateNSView(_ view: DragView, context: Context) {}
+    func updateNSView(_ view: DragView, context: Context) { view.onDoubleClick = onDoubleClick }
 }
 
 struct IconButton: View {

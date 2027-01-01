@@ -17,6 +17,11 @@ import ShelfCore
         set { defaults.set(newValue.sorted(), forKey: "blockedApps") }
     }
 
+    static var expandedHeight: Double? {
+        get { defaults.object(forKey: "expandedHeight") as? Double }
+        set { defaults.set(newValue, forKey: "expandedHeight") }
+    }
+
     static var isFloating: Bool {
         get { defaults.object(forKey: "isFloating") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "isFloating") }
