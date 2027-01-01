@@ -20,9 +20,7 @@ public struct TextList: Codable, Equatable, Sendable {
     private let entries: [TextEntry]
 
     public var ordered: [TextEntry] {
-        entries.sorted {
-            $0.isPinned == $1.isPinned ? $0.lastUsedAt > $1.lastUsedAt : $0.isPinned
-        }
+        entries.filter(\.isPinned) + entries.filter { !$0.isPinned }.sorted { $0.lastUsedAt > $1.lastUsedAt }
     }
 
     public func saving(_ text: String, at date: Date) -> TextList {
@@ -37,7 +35,9 @@ public struct TextList: Codable, Equatable, Sendable {
     }
 
     public func settingPinned(_ id: UUID, _ isPinned: Bool) -> TextList {
-        changing(id) { $0.with(isPinned: isPinned) }
+        guard let entry = entries.first(where: { $0.id == id }), entry.isPinned != isPinned else { return self }
+        // Moved to the end, so pinned entries stay in the order they were pinned.
+        return TextList(entries: entries.filter { $0.id != id } + [entry.with(isPinned: isPinned)])
     }
 
     public func editing(_ id: UUID, to text: String) -> TextList {

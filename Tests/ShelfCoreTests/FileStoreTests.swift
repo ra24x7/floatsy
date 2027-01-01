@@ -90,6 +90,19 @@ import Testing
         #expect(try FileStore(folder: folder).items() == [item])
     }
 
+    @Test func removesOnlyInterruptedCopies() throws {
+        let item = try store.add(copying: try temporary.file("a.txt"))
+        _ = try temporary.file("store/.adding-\(UUID().uuidString)/half.mov")
+        try store.removeInterruptedCopies()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == [item.id.uuidString])
+        #expect(try contents(item.url) == "hello")
+    }
+
+    @Test func removingInterruptedCopiesFromMissingStoreDoesNothing() throws {
+        try store.removeInterruptedCopies()
+        #expect(try store.items() == [])
+    }
+
     @Test func emptyStoreHasNoItems() throws {
         #expect(try store.items() == [])
     }

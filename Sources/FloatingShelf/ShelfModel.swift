@@ -31,6 +31,7 @@ enum ShelfTab: String, CaseIterable {
         fileStore = FileStore(folder: folder.appending(path: "Files"))
         blockedApps = Preferences.blockedApps
         loadTexts()
+        removeInterruptedCopies()
         reloadFiles()
     }
 
@@ -61,7 +62,7 @@ enum ShelfTab: String, CaseIterable {
     func addFiles(_ urls: [URL], temporaryFile: URL? = nil) {
         let store = fileStore
         addInBackground {
-            defer { if let temporaryFile { try? FileManager.default.removeItem(at: temporaryFile) } }
+            defer { temporaryFile.map(Self.removeTemporaryFile) }
             return urls.compactMap { url in
                 Self.failure(adding: url.lastPathComponent) { _ = try store.add(copying: url) }
             }
@@ -116,6 +117,20 @@ enum ShelfTab: String, CaseIterable {
             canSaveTexts = false
             message = "The saved text list could not be opened, so new text will not be kept after quitting: "
                 + error.localizedDescription
+        }
+    }
+
+    private nonisolated static func removeTemporaryFile(_ file: URL) {
+        try? FileManager.default.removeItem(at: file)
+        // rmdir leaves the folder alone if another dropped file is still arriving in it.
+        rmdir(file.deletingLastPathComponent().path)
+    }
+
+    private func removeInterruptedCopies() {
+        do {
+            try fileStore.removeInterruptedCopies()
+        } catch {
+            message = "An unfinished copy could not be cleaned up: \(error.localizedDescription)"
         }
     }
 
