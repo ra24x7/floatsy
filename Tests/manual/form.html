@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Shelf test form</title>
+<style>body{font:16px system-ui;margin:40px;max-width:480px}label{display:block;margin:12px 0}input,textarea{display:block;width:100%;font:inherit}#drop{border:2px dashed #888;padding:30px;margin-top:24px}</style>
+<h1>Shelf test form</h1>
+<p>Use made-up data only.</p>
+<form id="form">
+  <label>Your name <input name="fullname"></label>
+  <label>City (prefilled) <input name="city" value="Prefilled City"></label>
+  <label>Password <input type="password" name="pw"></label>
+  <label>Verification code <input name="otp"></label>
+  <label>Search <input type="search" name="q"></label>
+  <label>Notes <textarea name="notes"></textarea></label>
+  <button>Submit (form disappears)</button>
+</form>
+<div id="drop">Drop a file here</div>
+<input type="file" id="picker">
+<script>
+const drop = document.getElementById('drop');
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  e.target.remove();
+});
+drop.addEventListener('dragover', e => e.preventDefault());
+drop.addEventListener('drop', e => {
+  e.preventDefault();
+  drop.textContent = [...e.dataTransfer.files].map(f => `${f.name} (${f.size} bytes)`).join(', ') || 'No file received';
+});
+</script>
