@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v15)],
     targets: [
         .target(name: "ShelfCore"),
+        .executableTarget(name: "FloatingShelf", dependencies: ["ShelfCore"]),
         .testTarget(name: "ShelfCoreTests", dependencies: ["ShelfCore"]),
     ]
 )
