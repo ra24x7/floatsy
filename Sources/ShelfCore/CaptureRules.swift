@@ -60,6 +60,8 @@ public struct CaptureRules: Sendable {
 
     private static func isSensitive(label: String) -> Bool {
         let words = label.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+        // VS Code's built-in terminal looks like a text field labelled "Terminal 1, zsh …".
+        if words.hasPrefix("terminal "), words.split(separator: " ")[1].allSatisfy(\.isNumber) { return true }
         return sensitiveLabels.contains { " \(words) ".contains(" \($0) ") }
     }
 

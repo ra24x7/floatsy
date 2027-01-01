@@ -8,11 +8,12 @@ if [[ -z "$identity" ]]; then
   exit 1
 fi
 
-swift build -c release
+configuration="${1:-release}"
+swift build -c "$configuration"
 app="build/Floating Shelf.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
-cp "$(swift build -c release --show-bin-path)/FloatingShelf" "$app/Contents/MacOS/"
+cp "$(swift build -c "$configuration" --show-bin-path)/FloatingShelf" "$app/Contents/MacOS/"
 cp Resources/Info.plist "$app/Contents/"
 codesign --force --options runtime --sign "$identity" "$app"
 echo "Built $app"
