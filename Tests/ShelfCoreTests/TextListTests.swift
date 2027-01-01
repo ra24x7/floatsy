@@ -20,6 +20,20 @@ import Testing
         #expect(texts(three.settingPinned(try id("a", in: three), true)) == ["a", "c", "b"])
     }
 
+    @Test func pinnedKeepTheOrderTheyWerePinnedIn() throws {
+        let start = list("a", "b", "c", "d")
+        let pinned = try ["c", "a", "b"].reduce(start) { $0.settingPinned(try id($1, in: start), true) }
+        #expect(texts(pinned) == ["c", "a", "b", "d"])
+        let used = pinned.using(try id("b", in: start), at: time(10)).saving("a", at: time(11))
+        #expect(texts(used) == ["c", "a", "b", "d"])
+    }
+
+    @Test func pinningAgainKeepsPosition() throws {
+        let start = list("a", "b")
+        let pinned = try ["a", "b", "a"].reduce(start) { $0.settingPinned(try id($1, in: start), true) }
+        #expect(texts(pinned) == ["a", "b"])
+    }
+
     @Test func savingSameTextMovesItUpKeepingIDAndPin() throws {
         let start = list("a", "b")
         let original = try id("a", in: start)

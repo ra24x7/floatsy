@@ -66,7 +66,7 @@ Filling in forms means typing the same name, dates and numbers again and again. 
 
 **Using the list**
 - Click an entry to copy it, or drag it into a field. Each entry can be pinned, edited or deleted.
-- Pinned entries come first, then the most recently saved or used.
+- Pinned entries come first, in the order they were pinned, then the rest by most recently saved or used.
 - Saving the same text again moves the existing entry up and does not create a duplicate.
 - Entries stay until removed, like files. "Clear unpinned" removes the rest after a confirmation. **(my call)**
 
