@@ -16,7 +16,7 @@ scripts/build-app.sh
 open "build/Floatsy.app"
 ```
 
-`scripts/build-app.sh debug` builds faster while developing.
+`scripts/build-app.sh debug` builds faster while developing. To change the logo, edit `scripts/make-icons.swift` and run `swift scripts/make-icons.swift`.
 
 ## Permission
 

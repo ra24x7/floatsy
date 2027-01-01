@@ -99,7 +99,10 @@ import SwiftUI
 
     private func makeStatusItem() -> NSStatusItem {
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "tray.full", accessibilityDescription: "Floatsy")
+        let icon = Bundle.main.image(forResource: "MenuIcon")
+        icon?.isTemplate = true
+        icon?.accessibilityDescription = "Floatsy"
+        statusItem.button?.image = icon
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
