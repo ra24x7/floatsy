@@ -24,7 +24,7 @@ To save what you type into forms, turn on **Floating Shelf** in System Settings 
 
 ## Use
 
-- ⌃⌥S shows or hides the window. Change it in Settings, from the menu bar icon.
+- ⌃⌥H shows or hides the window. Change it in Settings, from the menu bar icon.
 - The buttons at the top pause saving, switch floating above other apps, and hide the window.
 - Password boxes, one-time codes, card numbers, search boxes, and anything from a blocked app are never saved. Pause saving before using a private browsing window, because the app cannot detect one.
 

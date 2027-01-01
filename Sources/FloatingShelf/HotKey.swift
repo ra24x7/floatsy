@@ -7,7 +7,7 @@ struct Shortcut: Codable, Equatable {
     let keyName: String
 
     static let standard = Shortcut(
-        keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(controlKey | optionKey), keyName: "S"
+        keyCode: UInt32(kVK_ANSI_H), modifiers: UInt32(controlKey | optionKey), keyName: "H"
     )
 
     private static let modifierKeys: [(flag: NSEvent.ModifierFlags, carbon: Int, symbol: String)] = [
