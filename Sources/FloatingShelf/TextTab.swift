@@ -79,7 +79,9 @@ struct TextTab: View {
         switch action {
         case .copy: copy(entry)
         case .togglePin: model.updateTexts { $0.settingPinned(entry.id, !entry.isPinned) }
-        case .startEditing: editingID = entry.id
+        case .startEditing:
+            actions.takeKeyboard()
+            editingID = entry.id
         case .finishEditing(let text):
             editingID = nil
             if let text { model.updateTexts { $0.editing(entry.id, to: text) } }
@@ -89,11 +91,13 @@ struct TextTab: View {
 
     private func copy(_ entry: TextEntry) {
         actions.copyText(entry.text)
-        model.updateTexts { $0.using(entry.id, at: .now) }
+        let copiedAt = Date.now
         copiedID = entry.id
         Task {
             try? await Task.sleep(for: Self.copiedFeedback)
             if copiedID == entry.id { copiedID = nil }
+            // Moved only now, so a double-click cannot land on the entry that takes its place.
+            model.updateTexts { $0.using(entry.id, at: copiedAt) }
         }
     }
 

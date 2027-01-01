@@ -3,66 +3,79 @@ import Carbon
 import ShelfCore
 
 struct FieldElement {
+    struct AppIsBusy: Error {}
+
     private static let messagingTimeout: Float = 0.25
+    private static let wakeTimeLimit = Duration.milliseconds(300)
     private static let labelAttributes = [
         kAXTitleAttribute, kAXDescriptionAttribute, kAXPlaceholderValueAttribute, "AXDOMIdentifier",
     ]
 
     let element: AXUIElement
 
-    static func focused(inApp processID: pid_t) -> FieldElement? {
-        let app = AXUIElementCreateApplication(processID)
-        AXUIElementSetMessagingTimeout(app, messagingTimeout)
-        return child(kAXFocusedUIElementAttribute, of: app).map(FieldElement.init)
+    // Set on the system-wide element, the timeout applies to every element this app reads.
+    static func limitWaiting() {
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), messagingTimeout)
+    }
+
+    static func focused(inApp processID: pid_t) throws(AppIsBusy) -> FieldElement? {
+        try child(kAXFocusedUIElementAttribute, of: AXUIElementCreateApplication(processID)).map(FieldElement.init)
     }
 
     // Chromium only reports its focused field after something has read its element tree.
-    static func wakeChromium(processID: pid_t) {
+    static func wakeChromium(processID: pid_t) throws(AppIsBusy) {
         let maxElements = 300
         var queue = [AXUIElementCreateApplication(processID)]
         var next = 0
-        while next < queue.count, next < maxElements {
+        let deadline = ContinuousClock.now + wakeTimeLimit
+        while next < queue.count, next < maxElements, .now < deadline {
             let element = queue[next]
             next += 1
-            guard attribute(kAXRoleAttribute, of: element) as? String != kAXMenuBarRole else { continue }
-            queue += attribute(kAXChildrenAttribute, of: element) as? [AXUIElement] ?? []
+            guard try attribute(kAXRoleAttribute, of: element) as? String != kAXMenuBarRole else { continue }
+            queue += try attribute(kAXChildrenAttribute, of: element) as? [AXUIElement] ?? []
         }
     }
 
-    var isSecure: Bool {
-        string(kAXSubroleAttribute) == kAXSecureTextFieldSubrole || IsSecureEventInputEnabled()
+    static var isSecureInputOn: Bool { IsSecureEventInputEnabled() }
+
+    func isPasswordBox() throws(AppIsBusy) -> Bool {
+        try string(kAXSubroleAttribute) == kAXSecureTextFieldSubrole
     }
 
-    var value: String? { string(kAXValueAttribute) }
+    func value() throws(AppIsBusy) -> String? { try string(kAXValueAttribute) }
 
     func isSame(as other: FieldElement) -> Bool { CFEqual(element, other.element) }
 
-    func context(appID: String?) -> FieldContext? {
-        let role = string(kAXRoleAttribute)
+    func context(appID: String?) throws(AppIsBusy) -> FieldContext? {
+        let role = try string(kAXRoleAttribute)
         guard let role, [kAXTextFieldRole, kAXComboBoxRole, kAXTextAreaRole].contains(role) else { return nil }
+        let subrole = try string(kAXSubroleAttribute)
         return FieldContext(
-            appID: appID, label: label, isSecure: isSecure, isMultiline: role == kAXTextAreaRole,
-            isSearchOrAddress: string(kAXSubroleAttribute) == kAXSearchFieldSubrole
+            appID: appID, label: try label(), isSecure: subrole == kAXSecureTextFieldSubrole || Self.isSecureInputOn,
+            isMultiline: role == kAXTextAreaRole, isSearchOrAddress: subrole == kAXSearchFieldSubrole
         )
     }
 
-    private var label: String {
-        let linked = Self.child(kAXTitleUIElementAttribute, of: element).map(FieldElement.init)
-        let parts = Self.labelAttributes.map(string) + [linked?.value, linked?.string(kAXTitleAttribute)]
+    private func label() throws(AppIsBusy) -> String {
+        let linked = try Self.child(kAXTitleUIElementAttribute, of: element).map(FieldElement.init)
+        var parts = [try linked?.value(), try linked?.string(kAXTitleAttribute)]
+        for name in Self.labelAttributes { parts.append(try string(name)) }
         return parts.compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " ")
     }
 
-    private func string(_ name: String) -> String? {
-        Self.attribute(name, of: element) as? String
+    private func string(_ name: String) throws(AppIsBusy) -> String? {
+        try Self.attribute(name, of: element) as? String
     }
 
-    private static func child(_ name: String, of element: AXUIElement) -> AXUIElement? {
-        guard let value = attribute(name, of: element), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+    private static func child(_ name: String, of element: AXUIElement) throws(AppIsBusy) -> AXUIElement? {
+        guard let value = try attribute(name, of: element), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
         return (value as! AXUIElement)
     }
 
-    private static func attribute(_ name: String, of element: AXUIElement) -> CFTypeRef? {
+    private static func attribute(_ name: String, of element: AXUIElement) throws(AppIsBusy) -> CFTypeRef? {
         var value: CFTypeRef?
-        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+        let status = AXUIElementCopyAttributeValue(element, name as CFString, &value)
+        if status == .cannotComplete { throw AppIsBusy() }
+        return status == .success ? value : nil
     }
 }

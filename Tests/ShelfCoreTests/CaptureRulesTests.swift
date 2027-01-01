@@ -43,7 +43,7 @@ import Testing
 
     @Test(arguments: [
         "OTP", "Enter otp:", "One-time code", "VERIFICATION CODE", "cvv", "CVC", "Security code",
-        "Password", "Confirm password", "Passcode",
+        "Password", "Confirm password", "Passcode", "CVV2", "cvc2", "userPassword", "one_time_code",
     ])
     func ignoresSensitiveLabels(_ label: String) {
         #expect(rules.typedText(initial: "", final: "482913", field: field(label)) == nil)
@@ -67,23 +67,23 @@ import Testing
     @Test(arguments: ["4111 1111 1111 1111", "4111-1111-1111-1111", "4111111111111111"])
     func ignoresCardNumbers(_ card: String) {
         #expect(rules.typedText(initial: "", final: card, field: field()) == nil)
-        #expect(rules.copiedText(card, appID: nil, isConcealed: false) == nil)
+        #expect(rules.copiedText(card, appIDs: [], isConcealed: false) == nil)
     }
 
     @Test func savesLongNumberThatFailsCardCheck() {
-        #expect(rules.copiedText("4111 1111 1111 1112", appID: nil, isConcealed: false) == "4111 1111 1111 1112")
+        #expect(rules.copiedText("4111 1111 1111 1112", appIDs: [], isConcealed: false) == "4111 1111 1111 1112")
     }
 
     @Test func savesCopiedTextUpToLimit() {
         let longest = String(repeating: "x", count: 10_000)
-        #expect(rules.copiedText(longest, appID: nil, isConcealed: false) == longest)
-        #expect(rules.copiedText(longest + "x", appID: nil, isConcealed: false) == nil)
+        #expect(rules.copiedText(longest, appIDs: [], isConcealed: false) == longest)
+        #expect(rules.copiedText(longest + "x", appIDs: [], isConcealed: false) == nil)
     }
 
     @Test func ignoresBlankConcealedAndBlockedCopies() {
-        #expect(rules.copiedText(" \n ", appID: nil, isConcealed: false) == nil)
-        #expect(rules.copiedText("secret", appID: nil, isConcealed: true) == nil)
-        #expect(rules.copiedText("text", appID: "com.example.blocked", isConcealed: false) == nil)
+        #expect(rules.copiedText(" \n ", appIDs: [], isConcealed: false) == nil)
+        #expect(rules.copiedText("secret", appIDs: [], isConcealed: true) == nil)
+        #expect(rules.copiedText("text", appIDs: ["com.example.browser", "com.example.blocked"], isConcealed: false) == nil)
     }
 
     @Test func blocksPasswordManagersAndTerminalsByDefault() {

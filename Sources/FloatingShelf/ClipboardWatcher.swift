@@ -11,12 +11,21 @@ import AppKit
     private let pasteboard = NSPasteboard.general
     private var lastChange = NSPasteboard.general.changeCount
     private var timer: Timer?
+    private var activations: (any NSObjectProtocol)?
+    private var appsSinceLastCheck: Set<String> = []
 
     init(model: ShelfModel) {
         self.model = model
     }
 
     func start() {
+        activations = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didDeactivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard let appID = app?.bundleIdentifier else { return }
+            MainActor.assumeIsolated { _ = self?.appsSinceLastCheck.insert(appID) }
+        }
         timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.check() }
         }
@@ -25,6 +34,8 @@ import AppKit
     func stop() {
         timer?.invalidate()
         timer = nil
+        if let activations { NSWorkspace.shared.notificationCenter.removeObserver(activations) }
+        activations = nil
     }
 
     func write(_ text: String) {
@@ -39,15 +50,18 @@ import AppKit
         lastChange = pasteboard.changeCount
     }
 
+    // The user may have switched apps since copying, so every app used since the last check counts.
     private func check() {
+        let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let recentApps = appsSinceLastCheck.union([front].compactMap(\.self))
+        appsSinceLastCheck = []
         guard pasteboard.changeCount != lastChange else { return }
         lastChange = pasteboard.changeCount
         let types = pasteboard.types ?? []
         let isConcealed = Self.concealedTypes.contains(where: types.contains)
         guard !model.isPaused, !isConcealed, !types.contains(.fileURL),
               let text = pasteboard.string(forType: .string) else { return }
-        let source = pasteboard.string(forType: Self.sourceType)
-            ?? NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        model.saveCopied(text, appID: source, isConcealed: isConcealed)
+        let sources = recentApps.union([pasteboard.string(forType: Self.sourceType)].compactMap(\.self))
+        model.saveCopied(text, appIDs: sources, isConcealed: isConcealed)
     }
 }

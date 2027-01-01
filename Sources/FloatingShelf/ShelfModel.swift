@@ -40,8 +40,8 @@ enum ShelfTab: String, CaseIterable {
         updateTexts { $0.saving(text, at: .now) }
     }
 
-    func saveCopied(_ text: String, appID: String?, isConcealed: Bool) {
-        guard !isPaused, let text = rules.copiedText(text, appID: appID, isConcealed: isConcealed) else { return }
+    func saveCopied(_ text: String, appIDs: Set<String>, isConcealed: Bool) {
+        guard !isPaused, let text = rules.copiedText(text, appIDs: appIDs, isConcealed: isConcealed) else { return }
         updateTexts { $0.saving(text, at: .now) }
     }
 

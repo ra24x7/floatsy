@@ -46,8 +46,9 @@ final class ShelfPanel: NSPanel {
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        if flags == .command, event.charactersIgnoringModifiers == "v", onPaste(.general) { return true }
+        let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        let key = event.characters(byApplyingModifiers: .command)?.lowercased()
+        if flags == .command, key == "v", onPaste(.general) { return true }
         return super.performKeyEquivalent(with: event)
     }
 

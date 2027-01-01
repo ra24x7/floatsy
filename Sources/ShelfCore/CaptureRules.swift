@@ -25,7 +25,7 @@ public struct CaptureRules: Sendable {
     private static let maxCopiedLength = 10_000
     private static let cardLength = 13...19
     private static let sensitiveLabels = [
-        "otp", "one time code", "verification code", "security code", "cvv", "cvc", "password", "passcode",
+        "otp", "one time code", "verification code", "security code", "cvv", "cvv2", "cvc", "cvc2", "password", "passcode",
     ]
     private static let searchLabel = "search"
 
@@ -44,8 +44,8 @@ public struct CaptureRules: Sendable {
         return text
     }
 
-    public func copiedText(_ text: String, appID: String?, isConcealed: Bool) -> String? {
-        guard !isConcealed, !isBlocked(appID) else { return nil }
+    public func copiedText(_ text: String, appIDs: Set<String>, isConcealed: Bool) -> String? {
+        guard !isConcealed, appIDs.isDisjoint(with: blockedApps) else { return nil }
         let text = Self.trimmed(text)
         guard !text.isEmpty, text.count <= Self.maxCopiedLength, !Self.isCardNumber(text) else { return nil }
         return text
@@ -60,7 +60,7 @@ public struct CaptureRules: Sendable {
     }
 
     private static func isExcluded(label: String) -> Bool {
-        let words = label.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+        let words = label.replacing(/([a-z])([A-Z])/) { "\($0.1) \($0.2)" }.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
         // VS Code's built-in terminal looks like a text field labelled "Terminal 1, zsh …".
         if words.hasPrefix("terminal "), words.split(separator: " ")[1].allSatisfy(\.isNumber) { return true }
         return (sensitiveLabels + [searchLabel]).contains { " \(words) ".contains(" \($0) ") }
