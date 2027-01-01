@@ -33,7 +33,7 @@ import SwiftUI
             .separator(),
             item("Settings…", #selector(showSettings)),
             .separator(),
-            NSMenuItem(title: "Quit Floating Shelf", action: #selector(NSApplication.terminate), keyEquivalent: ""),
+            NSMenuItem(title: "Quit Floatsy", action: #selector(NSApplication.terminate), keyEquivalent: ""),
         ]
     }
 
@@ -90,7 +90,7 @@ import SwiftUI
             if isSuspended { hotKey.unregister() } else { _ = hotKey.register(Preferences.shortcut) }
         })
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-        window.title = "Floating Shelf Settings"
+        window.title = "Floatsy Settings"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         window.center()
@@ -99,7 +99,7 @@ import SwiftUI
 
     private func makeStatusItem() -> NSStatusItem {
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "tray.full", accessibilityDescription: "Floating Shelf")
+        statusItem.button?.image = NSImage(systemSymbolName: "tray.full", accessibilityDescription: "Floatsy")
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu

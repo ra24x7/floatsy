@@ -23,7 +23,7 @@ final class ShelfPanel: NSPanel, NSWindowDelegate {
             contentRect: NSRect(origin: .zero, size: Self.defaultSize),
             styleMask: [.titled, .resizable, .nonactivatingPanel, .fullSizeContentView], backing: .buffered, defer: false
         )
-        title = "Floating Shelf"
+        title = "Floatsy"
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
         contentView = content

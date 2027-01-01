@@ -1,6 +1,6 @@
 # Floating Shelf: Design
 
-Status: awaiting approval. "Floating Shelf" is a working name.
+Status: approved and built. The app is named Floatsy; "Floating Shelf" was the working name, and remains in the app ID and data folder.
 
 Items marked **(my call)** were chosen by Claude, not requested. Change any of them.
 

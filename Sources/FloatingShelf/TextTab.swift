@@ -112,7 +112,7 @@ struct TextTab: View {
 
     private var permissionNotice: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("To save what you type into forms, turn on Floating Shelf under Accessibility.")
+            Text("To save what you type into forms, turn on Floatsy under Accessibility.")
                 .fixedSize(horizontal: false, vertical: true)
             Button("Open System Settings", action: openAccessibilitySettings)
                 .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(.tint)

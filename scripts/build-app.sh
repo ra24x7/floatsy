@@ -10,7 +10,7 @@ fi
 
 configuration="${1:-release}"
 swift build -c "$configuration"
-app="build/Floating Shelf.app"
+app="build/Floatsy.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
 cp "$(swift build -c "$configuration" --show-bin-path)/FloatingShelf" "$app/Contents/MacOS/"

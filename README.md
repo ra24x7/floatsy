@@ -1,4 +1,4 @@
-# Floating Shelf
+# Floatsy
 
 A small window that floats above your other Mac apps and collects text and files you want to reuse.
 
@@ -13,14 +13,14 @@ Needs macOS 15 or later, the Xcode command line tools, and an Apple Development 
 
 ```bash
 scripts/build-app.sh
-open "build/Floating Shelf.app"
+open "build/Floatsy.app"
 ```
 
 `scripts/build-app.sh debug` builds faster while developing.
 
 ## Permission
 
-To save what you type into forms, turn on **Floating Shelf** in System Settings → Privacy & Security → Accessibility. Files and copied text work without it.
+To save what you type into forms, turn on **Floatsy** in System Settings → Privacy & Security → Accessibility. Files and copied text work without it.
 
 ## Use
 
