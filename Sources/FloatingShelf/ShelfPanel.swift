@@ -8,13 +8,15 @@ final class ShelfPanel: NSPanel, NSWindowDelegate {
     private static let collapseBelow: CGFloat = 130
     private static let screenMargin: CGFloat = 24
 
+    private let dropView: DropView
     private let onPaste: (NSPasteboard) -> Bool
     private let onCollapse: (Bool) -> Void
 
     override var canBecomeKey: Bool { true }
 
-    init(content: NSView, isFloating: Bool, onCollapse: @escaping (Bool) -> Void,
+    init(content: DropView, isFloating: Bool, onCollapse: @escaping (Bool) -> Void,
          onPaste: @escaping (NSPasteboard) -> Bool) {
+        dropView = content
         self.onPaste = onPaste
         self.onCollapse = onCollapse
         super.init(
@@ -49,7 +51,12 @@ final class ShelfPanel: NSPanel, NSWindowDelegate {
         let height = isCollapsed ? Self.headerHeight : expanded
         let resized = NSRect(x: frame.minX, y: frame.maxY - height, width: frame.width, height: height)
         let visible = isCollapsed ? resized : constrainFrameRect(resized, to: screen)
+        onCollapse(false)
+        dropView.holdContent(atHeight: max(frame.height, visible.height))
         setFrame(visible, display: true, animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        dropView.fillWithContent()
+        // The last resize notification arrives just before the animation reaches its final height.
+        reportHeight()
     }
 
     func windowDidResize(_ notification: Notification) { reportHeight() }

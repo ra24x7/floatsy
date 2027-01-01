@@ -2,13 +2,15 @@ import AppKit
 
 final class DropView: NSView {
     private let model: ShelfModel
+    private let content: NSView
     private let promiseQueue = OperationQueue()
 
     init(model: ShelfModel, content: NSView) {
         self.model = model
+        self.content = content
         super.init(frame: .zero)
-        content.frame = bounds
-        content.autoresizingMask = [.width, .height]
+        clipsToBounds = true
+        fillWithContent()
         addSubview(content)
         registerForDraggedTypes(
             [.fileURL, .png, .tiff] + NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) }
@@ -16,6 +18,18 @@ final class DropView: NSView {
     }
 
     required init?(coder: NSCoder) { nil }
+
+    func fillWithContent() {
+        content.frame = bounds
+        content.autoresizingMask = [.width, .height]
+    }
+
+    // Fixed to the top edge, the content is uncovered or covered without moving while the window animates.
+    func holdContent(atHeight height: CGFloat) {
+        content.frame = NSRect(x: 0, y: bounds.height - height, width: bounds.width, height: height)
+        content.autoresizingMask = [.width, .minYMargin]
+        content.layoutSubtreeIfNeeded()
+    }
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
         guard sender.draggingSource == nil else { return [] }
