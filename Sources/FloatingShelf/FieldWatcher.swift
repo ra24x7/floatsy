@@ -11,6 +11,7 @@ import ShelfCore
     }
 
     private static let interval = 0.1
+    private static let idleAfter = 1.0
     private static let wakeDelay = 2.0
     private static let busyDelay = 1.0
     private static let maxPasswordBoxes = 50
@@ -45,7 +46,14 @@ import ShelfCore
         stopTracking()
     }
 
+    // Fields only change when the user does something, so nothing is read while they are away.
+    private var isUserIdle: Bool {
+        guard let anyInput = CGEventType(rawValue: ~0) else { return false }
+        return CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput) > Self.idleAfter
+    }
+
     private func check() {
+        guard !isUserIdle || model.isPaused else { return }
         let hasPermission = Self.hasPermission
         if model.canReadFields != hasPermission { model.canReadFields = hasPermission }
         guard hasPermission, !model.isPaused else { return stopTracking() }

@@ -8,6 +8,7 @@ public struct FileItem: Identifiable, Equatable, Sendable {
 
 public struct FileStore: Sendable {
     private static let finderMetadata = ".DS_Store"
+    private static let partialPrefix = ".adding-"
 
     private let folder: URL
     private let trash: @Sendable (URL) throws -> Void
@@ -52,6 +53,15 @@ public struct FileStore: Sendable {
         try FileManager.default.removeItem(at: itemFolder(item.id))
     }
 
+    // Only safe before any copy starts, because a running copy looks the same as an interrupted one.
+    public func removeInterruptedCopies() throws {
+        let files = FileManager.default
+        guard files.fileExists(atPath: folder.path) else { return }
+        for name in try files.contentsOfDirectory(atPath: folder.path) where name.hasPrefix(Self.partialPrefix) {
+            try files.removeItem(at: folder.appending(path: name))
+        }
+    }
+
     private func itemFolder(_ id: UUID) -> URL {
         folder.appending(path: id.uuidString, directoryHint: .isDirectory)
     }
@@ -85,7 +95,7 @@ public struct FileStore: Sendable {
     private func add(named name: String, writing: (URL) throws -> Void) throws -> FileItem {
         let files = FileManager.default
         let id = UUID()
-        let partial = folder.appending(path: ".adding-\(id.uuidString)", directoryHint: .isDirectory)
+        let partial = folder.appending(path: Self.partialPrefix + id.uuidString, directoryHint: .isDirectory)
         try files.createDirectory(at: partial, withIntermediateDirectories: true)
         do {
             try writing(partial.appending(path: name))
