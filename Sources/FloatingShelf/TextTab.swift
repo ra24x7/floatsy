@@ -12,70 +12,119 @@ struct TextTab: View {
     @State private var editingID: UUID?
     @State private var isConfirmingClear = false
 
-    private var unpinnedCount: Int { model.texts.ordered.count { !$0.isPinned } }
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    private var matches: [TextEntry] { model.texts.matching(query) }
 
     var body: some View {
         VStack(spacing: 0) {
-            TextField("Search", text: $query).textFieldStyle(.roundedBorder).padding([.horizontal, .bottom], 10)
+            if !model.texts.ordered.isEmpty { searchField }
             if !model.canReadFields { permissionNotice }
-            entries
-            if unpinnedCount > 0 { clearBar }
+            if matches.isEmpty { emptyShelf } else { entries }
         }
     }
 
-    @ViewBuilder private var entries: some View {
-        let matches = model.texts.matching(query)
-        if matches.isEmpty {
-            ContentUnavailableView(
-                query.isEmpty ? "No text yet" : "No matches", systemImage: "text.cursor",
-                description: Text(query.isEmpty ? "Text you copy or type into forms appears here." : "Try another word.")
-            )
-        } else {
-            ScrollView {
-                LazyVStack(spacing: 2) {
-                    ForEach(matches) { entry in
-                        TextRow(
-                            entry: entry, isCopied: copiedID == entry.id, isEditing: editingID == entry.id,
-                            perform: { perform($0, on: entry) }
-                        )
-                    }
-                }
-                .padding(.horizontal, 6)
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("Search", text: $query).textFieldStyle(.plain)
+            if !query.isEmpty { IconButton("Clear search", symbol: "xmark.circle.fill") { query = "" } }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
+        .background(.quinary, in: .rect(cornerRadius: 7))
+        .padding(.horizontal, 12)
+        .padding(.bottom, 10)
+    }
+
+    private var entries: some View {
+        let pinned = matches.filter(\.isPinned)
+        let recent = matches.filter { !$0.isPinned }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if let editing = pinned.first(where: { $0.id == editingID }) { editor(for: editing).padding(12) }
+                if !pinned.isEmpty { pinnedTags(pinned) }
+                if !recent.isEmpty { recentList(recent) }
+            }
+            .animation(reducesMotion ? nil : .snappy, value: matches.map(\.id))
+        }
+    }
+
+    private func pinnedTags(_ pinned: [TextEntry]) -> some View {
+        FlowLayout(spacing: 6) {
+            ForEach(pinned) { entry in
+                PinnedTag(entry: entry, isCopied: copiedID == entry.id) { perform($0, on: entry) }
             }
         }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 10)
+    }
+
+    private func recentList(_ recent: [TextEntry]) -> some View {
+        LazyVStack(spacing: 1) {
+            ForEach(recent) { entry in
+                if editingID == entry.id {
+                    editor(for: entry)
+                } else {
+                    RecentRow(entry: entry, isCopied: copiedID == entry.id) { perform($0, on: entry) }
+                }
+            }
+            if query.isEmpty { clearBar }
+        }
+        .padding(.horizontal, 6)
+        .padding(.bottom, 10)
+    }
+
+    private func editor(for entry: TextEntry) -> some View {
+        TextEditorRow(entry: entry) { perform($0, on: entry) }.id(entry.id)
+    }
+
+    private var clearBar: some View {
+        HStack(spacing: 12) {
+            if isConfirmingClear {
+                Text("Delete all unpinned text?")
+                Spacer()
+                Button("Keep") { isConfirmingClear = false }
+                Button("Delete") {
+                    isConfirmingClear = false
+                    model.updateTexts { $0.clearingUnpinned() }
+                }
+                .foregroundStyle(.red)
+            } else {
+                Button("Clear unpinned") { isConfirmingClear = true }
+                Spacer()
+            }
+        }
+        .buttonStyle(.plain)
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 8)
+        .padding(.top, 10)
+    }
+
+    private var emptyShelf: some View {
+        Text(query.isEmpty ? "Text you copy or type into forms appears here." : "No text matches “\(query)”.")
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var permissionNotice: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("To save what you type into forms, turn on Floating Shelf under Accessibility.")
-                .font(.callout).fixedSize(horizontal: false, vertical: true)
+                .fixedSize(horizontal: false, vertical: true)
             Button("Open System Settings", action: openAccessibilitySettings)
+                .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(.tint)
         }
+        .font(.callout)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(.tint.opacity(0.1))
+        .background(.quinary, in: .rect(cornerRadius: 8))
+        .padding([.horizontal, .bottom], 12)
     }
 
-    private var clearBar: some View {
-        HStack {
-            if isConfirmingClear {
-                Text("Remove \(unpinnedCount) unpinned?")
-                Spacer()
-                Button("Keep") { isConfirmingClear = false }
-                Button("Remove", role: .destructive) {
-                    isConfirmingClear = false
-                    model.updateTexts { $0.clearingUnpinned() }
-                }
-            } else {
-                Spacer()
-                Button("Clear unpinned") { isConfirmingClear = true }
-            }
-        }
-        .controlSize(.small)
-        .padding(8)
-    }
-
-    private func perform(_ action: TextRow.Action, on entry: TextEntry) {
+    private func perform(_ action: TextAction, on entry: TextEntry) {
         switch action {
         case .copy: copy(entry)
         case .togglePin: model.updateTexts { $0.settingPinned(entry.id, !entry.isPinned) }
@@ -104,62 +153,5 @@ struct TextTab: View {
     private func openAccessibilitySettings() {
         let address = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
         if let url = URL(string: address) { NSWorkspace.shared.open(url) }
-    }
-}
-
-struct TextRow: View {
-    enum Action {
-        case copy, togglePin, startEditing, remove
-        case finishEditing(String?)
-    }
-
-    let entry: TextEntry
-    let isCopied: Bool
-    let isEditing: Bool
-    let perform: (Action) -> Void
-    @State private var draft = ""
-    @State private var isHovered = false
-    @FocusState private var isFieldFocused: Bool
-
-    var body: some View {
-        HStack(spacing: 6) {
-            IconButton(
-                entry.isPinned ? "Unpin" : "Pin", symbol: entry.isPinned ? "star.fill" : "star",
-                tint: entry.isPinned ? .yellow : .secondary
-            ) { perform(.togglePin) }
-            if isEditing { editor } else { label }
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 5)
-        .background(isHovered ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 6))
-        .onHover { isHovered = $0 }
-    }
-
-    private var editor: some View {
-        TextField("Text", text: $draft)
-            .focused($isFieldFocused)
-            .onAppear {
-                draft = entry.text
-                isFieldFocused = true
-            }
-            .onSubmit { perform(.finishEditing(draft)) }
-            .onExitCommand { perform(.finishEditing(nil)) }
-    }
-
-    private var label: some View {
-        HStack(spacing: 6) {
-            Button { perform(.copy) } label: {
-                Text(entry.text).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .help("Click to copy, or drag into a field")
-            .onDrag { NSItemProvider(object: entry.text as NSString) }
-            if isCopied {
-                Text("Copied").font(.caption).foregroundStyle(.secondary)
-            } else if isHovered {
-                IconButton("Edit", symbol: "pencil") { perform(.startEditing) }
-                IconButton("Delete", symbol: "trash") { perform(.remove) }
-            }
-        }
     }
 }

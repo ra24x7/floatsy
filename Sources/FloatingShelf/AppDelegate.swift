@@ -72,9 +72,7 @@ import SwiftUI
             }
         )
         let content = DropView(model: model, content: ShelfHostingView(rootView: ShelfView(model: model, actions: actions)))
-        let controls = ShelfHostingView(rootView: WindowControls(model: model, actions: actions))
-        controls.frame.size = controls.fittingSize
-        return ShelfPanel(content: content, controls: controls, isFloating: Preferences.isFloating) { [weak content] in
+        return ShelfPanel(content: content, isFloating: Preferences.isFloating) { [weak content] in
             content?.paste(from: $0) ?? false
         }
     }

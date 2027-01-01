@@ -2,21 +2,23 @@ import AppKit
 import SwiftUI
 
 final class ShelfPanel: NSPanel {
-    private static let defaultSize = NSSize(width: 340, height: 440)
-    private static let minimumSize = NSSize(width: 280, height: 240)
+    private static let defaultSize = NSSize(width: 300, height: 400)
+    private static let minimumSize = NSSize(width: 250, height: 200)
     private static let screenMargin: CGFloat = 24
 
     private let onPaste: (NSPasteboard) -> Bool
 
     override var canBecomeKey: Bool { true }
 
-    init(content: NSView, controls: NSView, isFloating: Bool, onPaste: @escaping (NSPasteboard) -> Bool) {
+    init(content: NSView, isFloating: Bool, onPaste: @escaping (NSPasteboard) -> Bool) {
         self.onPaste = onPaste
         super.init(
             contentRect: NSRect(origin: .zero, size: Self.defaultSize),
-            styleMask: [.titled, .resizable, .nonactivatingPanel], backing: .buffered, defer: false
+            styleMask: [.titled, .resizable, .nonactivatingPanel, .fullSizeContentView], backing: .buffered, defer: false
         )
         title = "Floating Shelf"
+        titleVisibility = .hidden
+        titlebarAppearsTransparent = true
         contentView = content
         minSize = Self.minimumSize
         hidesOnDeactivate = false
@@ -27,10 +29,6 @@ final class ShelfPanel: NSPanel {
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             standardWindowButton(button)?.isHidden = true
         }
-        let accessory = NSTitlebarAccessoryViewController()
-        accessory.view = controls
-        accessory.layoutAttribute = .trailing
-        addTitlebarAccessoryViewController(accessory)
         setFloating(isFloating)
         restorePosition()
     }
